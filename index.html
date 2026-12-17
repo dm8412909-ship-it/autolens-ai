@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoLens AI — Car Issue & Fair Repair Cost Guide</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 24px 16px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: 6px; color: #38bdf8; }
+    .subtitle { color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    label { display: block; font-size: 0.9rem; color: #cbd5e1; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+      border-radius: 10px; padding: 12px; font-size: 0.95rem; margin-bottom: 14px;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      background: #0f172a; border: 1px solid #475569; color: #e2e8f0;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; cursor: pointer;
+    }
+    .chip:hover { border-color: #38bdf8; color: #38bdf8; }
+    button {
+      width: 100%; background: #0284c7; color: #fff; border: none; border-radius: 10px;
+      padding: 13px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result { white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem; color: #e2e8f0; }
+    .error { color: #f87171; margin-top: 10px; font-size: 0.9rem; }
+    .disclaimer { font-size: 0.8rem; color: #94a3b8; margin-top: 16px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AutoLens AI</h1>
+    <p class="subtitle">Understand what's wrong with your car, fair repair estimates, and smart questions before visiting a mechanic.</p>
+
+    <div class="card">
+      <label for="carInfo">Vehicle (Year, Make, Model — optional)</label>
+      <input id="carInfo" type="text" placeholder="e.g., 2018 Toyota Camry" />
+
+      <label for="issue">Describe the problem, noise, or warning light</label>
+      <div class="chips">
+        <span class="chip" onclick="setIssue('High-pitched squealing noise when braking')">Brake squeal</span>
+        <span class="chip" onclick="setIssue('Car shakes or vibrates at highway speeds')">Highway vibration</span>
+        <span class="chip" onclick="setIssue('Check engine light on and rough idle')">Check engine & rough idle</span>
+        <span class="chip" onclick="setIssue('Clicking sound when turning corners')">Clicking on turns</span>
+      </div>
+      <textarea id="issue" placeholder="Example: My car makes a grinding noise when I press the brake pedal..."></textarea>
+
+      <button id="diagnoseBtn" onclick="runDiagnosis()">Check Issue & Fair Cost</button>
+      <div id="errorMsg" class="error"></div>
+    </div>
+
+    <div id="resultCard" class="card" style="display: none;">
+      <div id="resultText" class="result"></div>
+    </div>
+
+    <p class="disclaimer">
+      Disclaimer: AutoLens AI provides informational estimates only. AI can make mistakes, actual shop quotes may be higher or lower, and AutoLens AI is not liable for mechanical repairs, safety outcomes, or third-party pricing.
+    </p>
+  </div>
+
+  <script>
+    function setIssue(text) {
+      document.getElementById('issue').value = text;
+    }
+
+    async function runDiagnosis() {
+      const btn = document.getElementById('diagnoseBtn');
+      const errorMsg = document.getElementById('errorMsg');
+      const resultCard = document.getElementById('resultCard');
+      const resultText = document.getElementById('resultText');
+      const carInfo = document.getElementById('carInfo').value.trim();
+      const issue = document.getElementById('issue').value.trim();
+
+      errorMsg.textContent = '';
+      if (!issue) {
+        errorMsg.textContent = 'Please describe the car issue first.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Analyzing...';
+
+      try {
+        const res = await fetch('/api/diagnose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ carInfo, issue })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Request failed');
+        }
+        resultText.textContent = data.diagnosis;
+        resultCard.style.display = 'block';
+      } catch (err) {
+        errorMsg.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Issue & Fair Cost';
+      }
+    }
+  </script>
+</body>
+</html>
